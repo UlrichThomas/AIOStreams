@@ -49,6 +49,7 @@ import { watchSessionTracks } from './0048_watch_session_tracks.js';
 import { jellyfinPlaylists } from './0049_jellyfin_playlists.js';
 import { watchSessionLive } from './0050_watch_session_live.js';
 import { usenetIndexerSearch } from './0040_usenet_indexer_search.js';
+import { usenetIndexerUniqueness } from './0041_usenet_indexer_uniqueness.js';
 import type { Migration } from './types.js';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -103,6 +104,7 @@ export const MIGRATIONS: readonly Migration[] = [
   jellyfinPlaylists,
   watchSessionLive,
   usenetIndexerSearch,
+  usenetIndexerUniqueness,
 ];
 
 export type { Migration } from './types.js';
