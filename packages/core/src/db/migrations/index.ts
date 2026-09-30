@@ -58,6 +58,7 @@ import { dropCommunity } from './0058_drop_community.js';
 import { mediaInfoProbed } from './0059_media_info_probed.js';
 import { usenetIndexerSearch } from './0040_usenet_indexer_search.js';
 import { usenetIndexerUniqueness } from './0041_usenet_indexer_uniqueness.js';
+import { usenetIndexerQuality } from './0042_usenet_indexer_quality.js';
 import type { Migration } from './types.js';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -121,6 +122,7 @@ export const MIGRATIONS: readonly Migration[] = [
   mediaInfoProbed,
   usenetIndexerSearch,
   usenetIndexerUniqueness,
+  usenetIndexerQuality,
 ];
 
 export type { Migration } from './types.js';
