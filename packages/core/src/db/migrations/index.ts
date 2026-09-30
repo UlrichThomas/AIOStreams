@@ -56,9 +56,9 @@ import { libraryProtected } from './0056_library_protected.js';
 import { usenetLibraryRebuilds } from './0057_usenet_library_rebuilds.js';
 import { dropCommunity } from './0058_drop_community.js';
 import { mediaInfoProbed } from './0059_media_info_probed.js';
-import { usenetIndexerSearch } from './0040_usenet_indexer_search.js';
-import { usenetIndexerUniqueness } from './0041_usenet_indexer_uniqueness.js';
-import { usenetIndexerQuality } from './0042_usenet_indexer_quality.js';
+import { usenetIndexerSearch } from './1001_usenet_indexer_search.js';
+import { usenetIndexerUniqueness } from './1002_usenet_indexer_uniqueness.js';
+import { usenetIndexerQuality } from './1003_usenet_indexer_quality.js';
 import type { Migration } from './types.js';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -120,9 +120,28 @@ export const MIGRATIONS: readonly Migration[] = [
   usenetLibraryRebuilds,
   dropCommunity,
   mediaInfoProbed,
+  // Fork-only migrations use ids from 1001 up, clear of upstream's
+  // sequential ids, so merging upstream never reuses one. Add the next
+  // fork migration as 1004, and keep these after every upstream entry.
   usenetIndexerSearch,
   usenetIndexerUniqueness,
   usenetIndexerQuality,
+];
+
+/**
+ * Fork migrations that shipped under ids upstream has since used. The runner
+ * moves a matching `_migrations` row (same old id and name) to the new id
+ * before checking for foreign migrations, so databases migrated by earlier
+ * fork builds keep working without re-running anything.
+ */
+export const RENUMBERED_MIGRATIONS: readonly {
+  from: number;
+  to: number;
+  name: string;
+}[] = [
+  { from: 40, to: 1001, name: 'usenet_indexer_search' },
+  { from: 41, to: 1002, name: 'usenet_indexer_uniqueness' },
+  { from: 42, to: 1003, name: 'usenet_indexer_quality' },
 ];
 
 export type { Migration } from './types.js';
