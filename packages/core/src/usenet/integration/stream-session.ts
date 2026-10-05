@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import type { Dispatcher } from 'undici';
 import { createLogger } from '../../logging/logger.js';
 import { contentDisposition } from '../../utils/disposition.js';
-import { DebridError } from '../../debrid/base.js';
+import { asSourceFailure, DebridError } from '../../debrid/base.js';
 import { UsenetLibraryRepository } from '../../db/index.js';
 import { handOff, stopHanded } from '../../engine/index.js';
 import { noteLibraryUse } from '../../engine/use.js';
@@ -204,7 +204,8 @@ export function addToEngine(
       ).catch(() => {});
       markReleaseDeadForCode(code, decoded.releaseKey, nzbContentKey(hash));
       condemnArrDownload(hash, 'failed');
-      throw serviceError(reason, 404, 'NOT_FOUND');
+      // An unstreamable release is the source's fault, not the service's.
+      throw asSourceFailure(serviceError(reason, 404, 'NOT_FOUND'));
     }
     canonicalHashes.set(decoded.hash, hash);
     return hash;
@@ -534,10 +535,12 @@ function admit(
   }
   const known = canonicalHashes.get(decoded.hash) ?? decoded.hash;
   if (isFailing(known)) {
-    throw serviceError(
-      'this release is currently unstreamable (data missing on every provider)',
-      503,
-      'SERVICE_UNAVAILABLE'
+    throw asSourceFailure(
+      serviceError(
+        'this release is currently unstreamable (data missing on every provider)',
+        503,
+        'SERVICE_UNAVAILABLE'
+      )
     );
   }
 
