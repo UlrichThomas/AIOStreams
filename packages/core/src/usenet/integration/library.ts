@@ -84,6 +84,7 @@ import {
   grabHttpStatus,
   grabErrorMessage,
 } from './grab-metrics.js';
+import { recordAgeOutcome } from './age-metrics.js';
 
 const logger = createLogger('usenet/library');
 
@@ -411,6 +412,15 @@ async function importNzb(
       grabMs: spec.grabMs,
       ...extra,
     });
+    // Playback grabs only: arr / manual imports of old back catalogue would
+    // skew the older age buckets.
+    if (origin === 'playback')
+      recordAgeOutcome({
+        indexer: grabLabel,
+        postedAtSec: postedAt,
+        outcome,
+        errorCode: extra?.errorCode,
+      });
   };
   // No verdict was reached: a resolve's row goes, a manual row still needs a final state.
   const leaveForRetry = async (reason: string, code: string) => {
@@ -789,7 +799,15 @@ export async function resolveFileList(
     };
   }
 
-  await assertNotBlocklisted(contentHash);
+  // Known-dead posts never reach the import, so count them here or the age
+  // buckets they cluster in would look healthier than they are.
+  await assertNotBlocklisted(contentHash, () =>
+    recordAgeOutcome({
+      indexer: indexerLabelFor(playbackInfo.indexer, playbackInfo.nzb),
+      postedAtSec: nzb.posted ?? undefined,
+      outcome: 'blocklisted',
+    })
+  );
   const existedBefore = !!existing;
 
   return importedFiles(
@@ -1116,7 +1134,10 @@ export async function addUsenetNzb(opts: {
 }
 
 /** Refuse a post the release blocklist knows is dead. */
-async function assertNotBlocklisted(nzbHash: string): Promise<void> {
+async function assertNotBlocklisted(
+  nzbHash: string,
+  onBlocked?: () => void
+): Promise<void> {
   const contentKey = nzbContentKey(nzbHash);
   if (!contentKey) return;
   const verdict = await ReleaseBlocklistRepository.evaluateKeys(
@@ -1130,6 +1151,7 @@ async function assertNotBlocklisted(nzbHash: string): Promise<void> {
     { hash: nzbHash, key: contentKey, reason: verdict.reason },
     'refusing nzb: post is blocklisted'
   );
+  onBlocked?.();
   throw new DebridError(
     `nzb is blocklisted (${verdict.reason ?? verdict.verdict})`,
     {
