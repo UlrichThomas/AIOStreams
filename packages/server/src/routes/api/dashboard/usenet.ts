@@ -37,6 +37,7 @@ const WINDOWS: UsenetStatsWindow[] = ['24h', '7d', '30d', 'all'];
 const RESET_TARGETS: UsenetStatsResetTarget[] = [
   'providers',
   'indexers',
+  'playback',
   'all',
 ];
 function username(req: { user?: { username?: string } }): string {

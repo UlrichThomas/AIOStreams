@@ -84,7 +84,7 @@ import {
   grabHttpStatus,
   grabErrorMessage,
 } from './grab-metrics.js';
-import { recordAgeOutcome } from './age-metrics.js';
+import { recordAgeOutcome, recordBlocklistRefusal } from './age-metrics.js';
 
 const logger = createLogger('usenet/library');
 
@@ -801,13 +801,12 @@ export async function resolveFileList(
 
   // Known-dead posts never reach the import, so count them here or the age
   // buckets they cluster in would look healthier than they are.
-  await assertNotBlocklisted(contentHash, () =>
-    recordAgeOutcome({
+  await assertNotBlocklisted(contentHash, (contentKey) => {
+    void recordBlocklistRefusal(contentKey, {
       indexer: indexerLabelFor(playbackInfo.indexer, playbackInfo.nzb),
       postedAtSec: nzb.posted ?? undefined,
-      outcome: 'blocklisted',
-    })
-  );
+    });
+  });
   const existedBefore = !!existing;
 
   return importedFiles(
@@ -1136,7 +1135,7 @@ export async function addUsenetNzb(opts: {
 /** Refuse a post the release blocklist knows is dead. */
 async function assertNotBlocklisted(
   nzbHash: string,
-  onBlocked?: () => void
+  onBlocked?: (contentKey: string) => void
 ): Promise<void> {
   const contentKey = nzbContentKey(nzbHash);
   if (!contentKey) return;
@@ -1151,7 +1150,7 @@ async function assertNotBlocklisted(
     { hash: nzbHash, key: contentKey, reason: verdict.reason },
     'refusing nzb: post is blocklisted'
   );
-  onBlocked?.();
+  onBlocked?.(contentKey);
   throw new DebridError(
     `nzb is blocklisted (${verdict.reason ?? verdict.verdict})`,
     {
